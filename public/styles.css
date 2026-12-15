@@ -81,7 +81,23 @@ h1 { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700; letter-spacing: -0.0
   padding: 1.25rem 0.9rem; text-align: center; transition: all 0.25s;
 }
 .platform-card:hover { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
-.platform-logo { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem; }
+.platform-logo-img { height: 36px; width: auto; margin-bottom: 0.4rem; filter: drop-shadow(0 0 6px var(--accent-glow)); }
+
+.section { position: relative; }
+.case-bg {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1;
+}
+.case-bg img {
+  position: absolute; width: 140px; height: auto; opacity: 0.18;
+  filter: blur(1px); transition: opacity 0.4s;
+}
+.case-bg img:nth-child(1) { top: 8%; left: -2%; }
+.case-bg img:nth-child(2) { top: 18%; right: -3%; }
+.case-bg img:nth-child(3) { bottom: 12%; left: 5%; }
+.case-bg img:nth-child(4) { bottom: 20%; right: 4%; }
+
+body.theme-ruby .case-bg img { opacity: 0.22; }
+body.theme-upgrader .case-bg img { opacity: 0.22; }
 .platform-prize { font-weight: 600; margin-bottom: 0.15rem; }
 .platform-desc { color: var(--muted); font-size: 0.8rem; margin-bottom: 0.8rem; }
 

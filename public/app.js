@@ -105,6 +105,16 @@ function copyCode() {
   alert("Code VORTEX copied!");
 }
 
+// Case backgrounds
+function setCases(platform) {
+  const bg = document.getElementById("case-bg");
+  if (!bg) return;
+  const cases = platform === "csgoruby"
+    ? ["assets/ruby-case1.png","assets/ruby-case2.png","assets/ruby-case3.png","assets/ruby-case4.png"]
+    : ["assets/upg-case1.png","assets/upg-case2.png","assets/upg-case3.png","assets/upg-case4.png"];
+  bg.innerHTML = cases.map((src) => `<img src="${src}" alt="" />`).join("");
+}
+
 // Tabs + theme switching
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -113,12 +123,16 @@ document.querySelectorAll(".tab").forEach((tab) => {
     tab.classList.add("active");
     document.getElementById("board-" + tab.dataset.tab).classList.add("active");
 
-    // Switch theme
     document.body.classList.remove("theme-ruby", "theme-upgrader");
     if (tab.dataset.tab === "csgoruby") document.body.classList.add("theme-ruby");
     if (tab.dataset.tab === "upgrader") document.body.classList.add("theme-upgrader");
+    setCases(tab.dataset.tab);
   });
 });
+
+// Initial cases
+setCases("csgoruby");
+document.body.classList.add("theme-ruby");
 
 // Load settings (links, socials, theme)
 async function loadSettings() {
