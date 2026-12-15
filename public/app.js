@@ -90,11 +90,16 @@ async function loadPlatform(platform) {
   const isRuby = platform === "csgoruby";
   document.body.classList.remove("theme-ruby", "theme-upgrader");
   document.body.classList.add(isRuby ? "theme-ruby" : "theme-upgrader");
-  setCases(platform);
 
   document.getElementById("lb-title").textContent = isRuby ? "CSGORUBY WAGER RACE" : "UPGRADER WAGER RACE";
   document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${isRuby ? "CSGORUBY" : "UPGRADER"}</span> TO CLIMB THE LEADERBOARD`;
   document.getElementById("pool-amount").textContent = isRuby ? "600 C" : "$750";
+
+  const joinBtn = document.getElementById("join-btn");
+  if (joinBtn) {
+    joinBtn.href = isRuby ? "https://csgoruby.com/ref/VORTEX" : "https://upgrader.com/r/VORTEX";
+    joinBtn.textContent = isRuby ? "JOIN CSGORUBY WITH CODE VORTEX" : "JOIN UPGRADER WITH CODE VORTEX";
+  }
 
   try {
     const res = await fetch(isRuby ? "/api/csgoruby" : "/api/upgrader");
