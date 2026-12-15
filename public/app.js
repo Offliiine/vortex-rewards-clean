@@ -1,6 +1,9 @@
 const PRIZES_RUBY = [175, 125, 100, 75, 50, 30, 20, 10, 10, 5];
 const PRIZES_UPG = [250, 175, 125, 75, 50, 30, 15, 10, 10, 10];
 
+let currentPlatform = "csgoruby";
+let currentEndsAt = null;
+
 function formatCoins(cents) {
   return (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " C";
 }
@@ -8,14 +11,22 @@ function formatUSD(cents) {
   return "$" + (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function renderPodium(containerId, players, prizes, formatter) {
-  const el = document.getElementById(containerId);
+function setCases(platform) {
+  const bg = document.getElementById("case-bg");
+  if (!bg) return;
+  const cases = platform === "csgoruby"
+    ? ["assets/ruby-case1.png","assets/ruby-case2.png","assets/ruby-case3.png","assets/ruby-case4.png"]
+    : ["assets/upg-case1.png","assets/upg-case2.png","assets/upg-case3.png","assets/upg-case4.png"];
+  bg.innerHTML = cases.map((src) => `<img src="${src}" alt="" />`).join("");
+}
+
+function renderPodium(players, prizes, formatter) {
+  const el = document.getElementById("podium");
   if (!players || players.length === 0) {
-    el.innerHTML = "<p style='text-align:center;color:var(--text-muted);padding:2rem'>No data yet</p>";
+    el.innerHTML = "<p style='text-align:center;color:var(--muted);padding:2rem'>No data yet</p>";
     return;
   }
   const top3 = players.slice(0, 3);
-  // Order: 2nd, 1st, 3rd for visual podium
   const ordered = [top3[1], top3[0], top3[2]].filter(Boolean);
   const places = [2, 1, 3];
   el.innerHTML = ordered.map((p, i) => {
@@ -33,12 +44,11 @@ function renderPodium(containerId, players, prizes, formatter) {
   }).join("");
 }
 
-function renderTable(tbodyId, players, prizes, formatter) {
-  const tbody = document.getElementById(tbodyId);
-  // Start from rank 4
+function renderTable(players, prizes, formatter) {
+  const tbody = document.getElementById("lb-table");
   const rest = players.slice(3, 10);
   if (rest.length === 0) {
-    tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;padding:1.5rem;color:var(--text-muted)'>No additional players</td></tr>";
+    tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;padding:1.5rem;color:var(--muted)'>No additional players</td></tr>";
     return;
   }
   tbody.innerHTML = rest.map((p, i) => {
@@ -56,106 +66,77 @@ function renderTable(tbodyId, players, prizes, formatter) {
   }).join("");
 }
 
-async function loadRuby() {
-  try {
-    const res = await fetch("/api/csgoruby");
-    const data = await res.json();
-    const players = data.players || [];
-    renderPodium("podium-ruby", players, PRIZES_RUBY, formatCoins);
-    renderTable("table-ruby", players, PRIZES_RUBY, formatCoins);
-    if (data.endsAt) startCountdown(data.endsAt, "ruby");
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-async function loadUpgrader() {
-  try {
-    const res = await fetch("/api/upgrader");
-    const data = await res.json();
-    const players = data.players || [];
-    renderPodium("podium-upgrader", players, PRIZES_UPG, formatUSD);
-    renderTable("table-upgrader", players, PRIZES_UPG, formatUSD);
-    if (data.endsAt) startCountdown(data.endsAt, "upg");
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-function startCountdown(iso, prefix) {
-  const end = new Date(iso).getTime();
+function startCountdown(iso) {
+  currentEndsAt = iso;
   function tick() {
-    const now = Date.now();
-    const diff = Math.max(0, end - now);
+    if (!currentEndsAt) return;
+    const end = new Date(currentEndsAt).getTime();
+    const diff = Math.max(0, end - Date.now());
     const d = Math.floor(diff / 86400000);
     const h = Math.floor((diff % 86400000) / 3600000);
     const m = Math.floor((diff % 3600000) / 60000);
     const s = Math.floor((diff % 60000) / 1000);
-    document.getElementById(`${prefix}-days`).textContent = String(d).padStart(2, "0");
-    document.getElementById(`${prefix}-hours`).textContent = String(h).padStart(2, "0");
-    document.getElementById(`${prefix}-mins`).textContent = String(m).padStart(2, "0");
-    document.getElementById(`${prefix}-secs`).textContent = String(s).padStart(2, "0");
+    document.getElementById("cd-days").textContent = String(d).padStart(2, "0");
+    document.getElementById("cd-hours").textContent = String(h).padStart(2, "0");
+    document.getElementById("cd-mins").textContent = String(m).padStart(2, "0");
+    document.getElementById("cd-secs").textContent = String(s).padStart(2, "0");
   }
   tick();
-  setInterval(tick, 1000);
+  if (!window._cdInterval) window._cdInterval = setInterval(tick, 1000);
 }
+
+async function loadPlatform(platform) {
+  currentPlatform = platform;
+  const isRuby = platform === "csgoruby";
+  document.body.classList.remove("theme-ruby", "theme-upgrader");
+  document.body.classList.add(isRuby ? "theme-ruby" : "theme-upgrader");
+  setCases(platform);
+
+  document.getElementById("lb-title").textContent = isRuby ? "CSGORUBY WAGER RACE" : "UPGRADER WAGER RACE";
+  document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${isRuby ? "CSGORUBY" : "UPGRADER"}</span> TO CLIMB THE LEADERBOARD`;
+  document.getElementById("pool-amount").textContent = isRuby ? "600 C" : "$750";
+
+  try {
+    const res = await fetch(isRuby ? "/api/csgoruby" : "/api/upgrader");
+    const data = await res.json();
+    const players = data.players || [];
+    const prizes = isRuby ? PRIZES_RUBY : PRIZES_UPG;
+    const formatter = isRuby ? formatCoins : formatUSD;
+    renderPodium(players, prizes, formatter);
+    renderTable(players, prizes, formatter);
+    if (data.endsAt) startCountdown(data.endsAt);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+document.querySelectorAll(".plat-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".plat-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    loadPlatform(btn.dataset.tab);
+  });
+});
 
 function copyCode() {
   navigator.clipboard.writeText("VORTEX");
   alert("Code VORTEX copied!");
 }
 
-// Case backgrounds
-function setCases(platform) {
-  const bg = document.getElementById("case-bg");
-  if (!bg) return;
-  const cases = platform === "csgoruby"
-    ? ["assets/ruby-case1.png","assets/ruby-case2.png","assets/ruby-case3.png","assets/ruby-case4.png"]
-    : ["assets/upg-case1.png","assets/upg-case2.png","assets/upg-case3.png","assets/upg-case4.png"];
-  bg.innerHTML = cases.map((src) => `<img src="${src}" alt="" />`).join("");
-}
-
-// Tabs + theme switching
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-    document.querySelectorAll(".board").forEach((b) => b.classList.remove("active"));
-    tab.classList.add("active");
-    document.getElementById("board-" + tab.dataset.tab).classList.add("active");
-
-    document.body.classList.remove("theme-ruby", "theme-upgrader");
-    if (tab.dataset.tab === "csgoruby") document.body.classList.add("theme-ruby");
-    if (tab.dataset.tab === "upgrader") document.body.classList.add("theme-upgrader");
-    setCases(tab.dataset.tab);
-  });
-});
-
-// Initial cases
-setCases("csgoruby");
-document.body.classList.add("theme-ruby");
-
-// Load settings (links, socials, theme)
 async function loadSettings() {
   try {
     const res = await fetch("/api/settings");
     const s = await res.json();
-    if (s.rubyPlayLink) document.getElementById("ruby-play").href = s.rubyPlayLink;
-    if (s.upgPlayLink) document.getElementById("upg-play").href = s.upgPlayLink;
-    // Socials
     const nav = document.getElementById("nav-socials");
     const footer = document.getElementById("footer-socials");
     let html = "";
-    if (s.discord) html += `<a href="${s.discord}" class="btn btn-discord" target="_blank">Discord</a>`;
-    if (s.twitter) html += `<a href="${s.twitter}" class="btn btn-outline btn-sm" target="_blank">X</a>`;
-    if (s.instagram) html += `<a href="${s.instagram}" class="btn btn-outline btn-sm" target="_blank">IG</a>`;
-    if (s.youtube) html += `<a href="${s.youtube}" class="btn btn-outline btn-sm" target="_blank">YT</a>`;
+    if (s.discord) html += `<a href="${s.discord}" class="btn btn-discord" target="_blank">DISCORD</a>`;
+    if (s.twitter) html += `<a href="${s.twitter}" class="btn btn-outline" target="_blank">X</a>`;
     nav.innerHTML = html;
     footer.innerHTML = html;
   } catch (e) {}
 }
 
-loadRuby();
-loadUpgrader();
+loadPlatform("csgoruby");
 loadSettings();
-setInterval(loadRuby, 60000);
-setInterval(loadUpgrader, 60000);
+setInterval(() => loadPlatform(currentPlatform), 60000);
