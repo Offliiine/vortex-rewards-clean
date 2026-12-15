@@ -16,7 +16,7 @@
   <nav class="nav">
     <div class="nav-left">
       <div class="logo">
-        <span class="logo-icon">V</span>
+        <img src="logo.png" alt="VORTEX" class="logo-img" />
         <span class="logo-text">VORTEX<span class="logo-sub">REWARDS</span></span>
       </div>
     </div>
@@ -25,8 +25,8 @@
       <a href="#leaderboard" class="nav-link">Leaderboard</a>
       <a href="#how" class="nav-link">How it Works</a>
     </div>
-    <div class="nav-right">
-      <a href="https://discord.gg/" class="btn btn-discord" target="_blank" rel="noopener">Discord</a>
+    <div class="nav-right" id="nav-socials">
+      <!-- Filled by JS -->
     </div>
   </nav>
 
@@ -53,7 +53,7 @@
         <div class="platform-logo ruby-logo">CSGO<span>RUBY</span></div>
         <div class="platform-prize">600 C Prize Pool</div>
         <div class="platform-desc">Bi-weekly leaderboard</div>
-        <a href="https://csgoruby.com/r/VORTEX" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
+        <a id="ruby-play" href="https://csgoruby.com/r/VORTEX" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
       </div>
       <div class="platform-card">
         <div class="platform-logo upgrader-logo">
@@ -61,7 +61,7 @@
         </div>
         <div class="platform-prize">$750 Prize Pool</div>
         <div class="platform-desc">Bi-weekly leaderboard</div>
-        <a href="https://upgrader.com/" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
+        <a id="upg-play" href="https://upgrader.com/" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
       </div>
     </div>
   </section>
@@ -73,7 +73,6 @@
       <p>Live rankings • Bi-weekly reset</p>
     </div>
 
-    <!-- Tabs with logos -->
     <div class="tabs">
       <button class="tab active" data-tab="csgoruby">
         <span class="tab-logo ruby-tab">CSGORuby</span>
@@ -190,9 +189,10 @@
   <footer class="footer">
     <div class="footer-inner">
       <div class="logo">
-        <span class="logo-icon">V</span>
+        <img src="logo.png" alt="VORTEX" class="logo-img" />
         <span class="logo-text">VORTEX<span class="logo-sub">REWARDS</span></span>
       </div>
+      <div class="footer-socials" id="footer-socials"></div>
       <p>Not affiliated with CSGORuby or Upgrader. Play responsibly.</p>
     </div>
   </footer>

@@ -41,8 +41,14 @@ function loadAdminData() {
       upgraderEndsAt: null,
       rubyPrizes: [175, 125, 100, 75, 50, 30, 20, 10, 10, 5],
       upgraderPrizes: [250, 175, 125, 75, 50, 30, 15, 10, 10, 10],
-      rubyPlayers: [],      // empty = use live API
-      upgraderPlayers: [],  // empty = use live API
+      rubyPlayers: [],
+      upgraderPlayers: [],
+      rubyPlayLink: "https://csgoruby.com/r/VORTEX",
+      upgPlayLink: "https://upgrader.com/",
+      discord: "",
+      twitter: "",
+      instagram: "",
+      youtube: "",
     };
   }
   return JSON.parse(readFileSync(dataFile, "utf8"));
@@ -233,6 +239,29 @@ app.post("/api/admin/players", requireAdmin, (req, res) => {
   const { rubyPlayers, upgraderPlayers } = req.body || {};
   if (rubyPlayers !== undefined) adminData.rubyPlayers = rubyPlayers;
   if (upgraderPlayers !== undefined) adminData.upgraderPlayers = upgraderPlayers;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
+
+app.get("/api/settings", (req, res) => {
+  res.json({
+    rubyPlayLink: adminData.rubyPlayLink || "",
+    upgPlayLink: adminData.upgPlayLink || "",
+    discord: adminData.discord || "",
+    twitter: adminData.twitter || "",
+    instagram: adminData.instagram || "",
+    youtube: adminData.youtube || "",
+  });
+});
+
+app.post("/api/admin/links", requireAdmin, (req, res) => {
+  const { rubyPlayLink, upgPlayLink, discord, twitter, instagram, youtube } = req.body || {};
+  if (rubyPlayLink !== undefined) adminData.rubyPlayLink = rubyPlayLink;
+  if (upgPlayLink !== undefined) adminData.upgPlayLink = upgPlayLink;
+  if (discord !== undefined) adminData.discord = discord;
+  if (twitter !== undefined) adminData.twitter = twitter;
+  if (instagram !== undefined) adminData.instagram = instagram;
+  if (youtube !== undefined) adminData.youtube = youtube;
   saveAdminData(adminData);
   res.json({ ok: true });
 });

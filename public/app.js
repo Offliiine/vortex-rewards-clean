@@ -1,254 +1,142 @@
-// ========== PRIZE STRUCTURE ==========
-const RUBY_PRIZES = [175, 125, 100, 75, 50, 30, 20, 10, 10, 5];     // Coins
-const UPGRADER_PRIZES = [250, 175, 125, 75, 50, 30, 15, 10, 10, 10]; // USD
+const PRIZES_RUBY = [175, 125, 100, 75, 50, 30, 20, 10, 10, 5];
+const PRIZES_UPG = [250, 175, 125, 75, 50, 30, 15, 10, 10, 10];
 
-// Fallback end dates (used if API doesn't supply one)
-const FALLBACK_ENDS = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
-
-// ========== SAMPLE DATA (shown only if API is offline) ==========
-const sampleRuby = [
-  { rank: 1, user: { username: "Hi****er", avatar: null }, wager: 328402 },
-  { rank: 2, user: { username: "S****.", avatar: null }, wager: 81744 },
-  { rank: 3, user: { username: "im****..", avatar: null }, wager: 72848 },
-  { rank: 4, user: { username: "e****.", avatar: null }, wager: 37092 },
-  { rank: 5, user: { username: "n****.", avatar: null }, wager: 28800 },
-  { rank: 6, user: { username: "vo****..", avatar: null }, wager: 7625 },
-  { rank: 7, user: { username: "ja****..", avatar: null }, wager: 6316 },
-  { rank: 8, user: { username: "カ****..", avatar: null }, wager: 5720 },
-  { rank: 9, user: { username: "pr****..", avatar: null }, wager: 5100 },
-  { rank: 10, user: { username: "xx****.", avatar: null }, wager: 4984 },
-];
-
-const sampleUpgrader = [
-  { rank: 1, user: { username: "Hi****er", avatar: null }, wager: 328402 },
-  { rank: 2, user: { username: "S****.", avatar: null }, wager: 81744 },
-  { rank: 3, user: { username: "im****..", avatar: null }, wager: 72848 },
-  { rank: 4, user: { username: "e****.", avatar: null }, wager: 37092 },
-  { rank: 5, user: { username: "n****.", avatar: null }, wager: 28800 },
-  { rank: 6, user: { username: "vo****..", avatar: null }, wager: 7625 },
-  { rank: 7, user: { username: "ja****..", avatar: null }, wager: 6316 },
-  { rank: 8, user: { username: "カ****..", avatar: null }, wager: 5720 },
-  { rank: 9, user: { username: "pr****..", avatar: null }, wager: 5100 },
-  { rank: 10, user: { username: "xx****.", avatar: null }, wager: 4984 },
-];
-
-// ========== HELPERS ==========
 function formatCoins(cents) {
-  const coins = cents / 100;
-  return coins.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " C";
+  return (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " C";
 }
-
 function formatUSD(cents) {
-  // Upgrader also returns cents
-  const dollars = cents / 100;
-  return "$" + dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "$" + (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function getPrize(prizes, rank) {
-  return prizes[rank - 1] ?? 0;
-}
-
-function avatarHtml(user) {
-  if (user?.avatar) return `<img src="${user.avatar}" alt="" />`;
-  const initial = (user?.username || "?").charAt(0).toUpperCase();
-  return initial;
-}
-
-// ========== RENDER ==========
-function renderPodium(containerId, players, prizes, isCoins = true) {
+function renderPodium(containerId, players, prizes, formatter) {
   const el = document.getElementById(containerId);
-  if (!el) return;
-
-  const order = [1, 0, 2]; // visual: 2nd | 1st | 3rd
-  const top3 = players.slice(0, 3);
-
-  el.innerHTML = order
-    .map((idx) => {
-      const p = top3[idx];
-      if (!p) return `<div class="podium-card empty"></div>`;
-
-      const rank = p.rank;
-      const prize = getPrize(prizes, rank);
-      const wagerStr = isCoins ? formatCoins(p.wager) : formatUSD(p.wager);
-      const prizeStr = isCoins ? prize + " C" : "$" + prize;
-
-      return `
-        <div class="podium-card ${rank === 1 ? "first" : ""}">
-          <div class="rank-badge">#${rank}</div>
-          <div class="avatar">${avatarHtml(p.user)}</div>
-          <div class="username">${p.user.username}</div>
-          <div class="wagered-label">Wagered</div>
-          <div class="wagered-value">${wagerStr}</div>
-          <div class="prize-value">${prizeStr}</div>
-        </div>
-      `;
-    })
-    .join("");
-}
-
-function renderTable(tbodyId, players, prizes, isCoins = true) {
-  const tbody = document.getElementById(tbodyId);
-  if (!tbody) return;
-
-  tbody.innerHTML = players
-    .map((p) => {
-      const prize = getPrize(prizes, p.rank);
-      const wagerStr = isCoins ? formatCoins(p.wager) : formatUSD(p.wager);
-      const prizeStr = isCoins ? (prize ? prize + " C" : "—") : prize ? "$" + prize : "—";
-
-      return `
-        <tr>
-          <td class="place-cell">#${p.rank}</td>
-          <td>
-            <div class="user-cell">
-              <div class="user-avatar">${avatarHtml(p.user)}</div>
-              <span>${p.user.username}</span>
-            </div>
-          </td>
-          <td class="wager-cell">${wagerStr}</td>
-          <td class="prize-cell">${prizeStr}</td>
-        </tr>
-      `;
-    })
-    .join("");
-}
-
-// ========== COUNTDOWN ==========
-const countdownIntervals = {};
-
-function startCountdown(endIso, ids, key) {
-  if (countdownIntervals[key]) clearInterval(countdownIntervals[key]);
-
-  const end = new Date(endIso).getTime();
-
-  function tick() {
-    const now = Date.now();
-    let diff = Math.max(0, end - now);
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    diff -= days * 1000 * 60 * 60 * 24;
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    diff -= hours * 1000 * 60 * 60;
-    const mins = Math.floor(diff / (1000 * 60));
-    diff -= mins * 1000 * 60;
-    const secs = Math.floor(diff / 1000);
-
-    const d = document.getElementById(ids.days);
-    const h = document.getElementById(ids.hours);
-    const m = document.getElementById(ids.mins);
-    const s = document.getElementById(ids.secs);
-    if (d) d.textContent = String(days).padStart(2, "0");
-    if (h) h.textContent = String(hours).padStart(2, "0");
-    if (m) m.textContent = String(mins).padStart(2, "0");
-    if (s) s.textContent = String(secs).padStart(2, "0");
+  if (!players || players.length === 0) {
+    el.innerHTML = "<p style='text-align:center;color:var(--text-muted);padding:2rem'>No data yet</p>";
+    return;
   }
-
-  tick();
-  countdownIntervals[key] = setInterval(tick, 1000);
+  const top3 = players.slice(0, 3);
+  // Order: 2nd, 1st, 3rd for visual podium
+  const ordered = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const places = [2, 1, 3];
+  el.innerHTML = ordered.map((p, i) => {
+    const place = places[i];
+    const prize = prizes[place - 1] || 0;
+    const name = p.user?.username || "—";
+    const wager = formatter(p.wager || 0);
+    return `
+      <div class="podium-card place-${place}">
+        <div class="place-badge">#${place}</div>
+        <div class="podium-user">${name}</div>
+        <div class="podium-wager">${wager}</div>
+        <div class="podium-prize">${formatter(prize * 100)}</div>
+      </div>`;
+  }).join("");
 }
 
-// ========== DATA LOADING ==========
-async function loadRubyData() {
+function renderTable(tbodyId, players, prizes, formatter) {
+  const tbody = document.getElementById(tbodyId);
+  // Start from rank 4
+  const rest = players.slice(3, 10);
+  if (rest.length === 0) {
+    tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;padding:1.5rem;color:var(--text-muted)'>No additional players</td></tr>";
+    return;
+  }
+  tbody.innerHTML = rest.map((p, i) => {
+    const place = i + 4;
+    const prize = prizes[place - 1] || 0;
+    const name = p.user?.username || "—";
+    const wager = formatter(p.wager || 0);
+    return `
+      <tr>
+        <td>#${place}</td>
+        <td>${name}</td>
+        <td>${wager}</td>
+        <td class="prize-cell">${formatter(prize * 100)}</td>
+      </tr>`;
+  }).join("");
+}
+
+async function loadRuby() {
   try {
     const res = await fetch("/api/csgoruby");
-    if (!res.ok) throw new Error("API not available");
     const data = await res.json();
-
-    const players = (data.players || []).map((p) => ({
-      rank: p.rank,
-      user: p.user,
-      wager: p.wager,
-    }));
-
-    // Prefer API prizes if present, else our fixed list
-    const prizes =
-      data.prizes && data.prizes.length
-        ? data.prizes.map((p) => p.amount / 100)
-        : RUBY_PRIZES;
-
-    const endsAt = data.endsAt || FALLBACK_ENDS;
-
-    renderPodium("podium-ruby", players, prizes, true);
-    renderTable("table-ruby", players, prizes, true);
-    startCountdown(endsAt, {
-      days: "ruby-days",
-      hours: "ruby-hours",
-      mins: "ruby-mins",
-      secs: "ruby-secs",
-    }, "ruby");
-  } catch (err) {
-    console.warn("Using sample CSGORuby data:", err.message);
-    renderPodium("podium-ruby", sampleRuby, RUBY_PRIZES, true);
-    renderTable("table-ruby", sampleRuby, RUBY_PRIZES, true);
-    startCountdown(FALLBACK_ENDS, {
-      days: "ruby-days",
-      hours: "ruby-hours",
-      mins: "ruby-mins",
-      secs: "ruby-secs",
-    }, "ruby");
+    const players = data.players || [];
+    renderPodium("podium-ruby", players, PRIZES_RUBY, formatCoins);
+    renderTable("table-ruby", players, PRIZES_RUBY, formatCoins);
+    if (data.endsAt) startCountdown(data.endsAt, "ruby");
+  } catch (e) {
+    console.error(e);
   }
 }
 
-async function loadUpgraderData() {
+async function loadUpgrader() {
   try {
     const res = await fetch("/api/upgrader");
-    if (!res.ok) throw new Error("API not available");
     const data = await res.json();
-
-    const players = (data.players || []).map((p) => ({
-      rank: p.rank,
-      user: p.user,
-      wager: p.wager, // cents
-    }));
-
-    const endsAt = data.endsAt || FALLBACK_ENDS;
-
-    renderPodium("podium-upgrader", players, UPGRADER_PRIZES, false);
-    renderTable("table-upgrader", players, UPGRADER_PRIZES, false);
-    startCountdown(endsAt, {
-      days: "upg-days",
-      hours: "upg-hours",
-      mins: "upg-mins",
-      secs: "upg-secs",
-    }, "upgrader");
-  } catch (err) {
-    console.warn("Using sample Upgrader data:", err.message);
-    renderPodium("podium-upgrader", sampleUpgrader, UPGRADER_PRIZES, false);
-    renderTable("table-upgrader", sampleUpgrader, UPGRADER_PRIZES, false);
-    startCountdown(FALLBACK_ENDS, {
-      days: "upg-days",
-      hours: "upg-hours",
-      mins: "upg-mins",
-      secs: "upg-secs",
-    }, "upgrader");
+    const players = data.players || [];
+    renderPodium("podium-upgrader", players, PRIZES_UPG, formatUSD);
+    renderTable("table-upgrader", players, PRIZES_UPG, formatUSD);
+    if (data.endsAt) startCountdown(data.endsAt, "upg");
+  } catch (e) {
+    console.error(e);
   }
 }
 
-// ========== TABS ==========
-document.querySelectorAll(".tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
+function startCountdown(iso, prefix) {
+  const end = new Date(iso).getTime();
+  function tick() {
+    const now = Date.now();
+    const diff = Math.max(0, end - now);
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById(`${prefix}-days`).textContent = String(d).padStart(2, "0");
+    document.getElementById(`${prefix}-hours`).textContent = String(h).padStart(2, "0");
+    document.getElementById(`${prefix}-mins`).textContent = String(m).padStart(2, "0");
+    document.getElementById(`${prefix}-secs`).textContent = String(s).padStart(2, "0");
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+function copyCode() {
+  navigator.clipboard.writeText("VORTEX");
+  alert("Code VORTEX copied!");
+}
+
+// Tabs
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelectorAll(".board").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("board-" + btn.dataset.tab).classList.add("active");
+    tab.classList.add("active");
+    document.getElementById("board-" + tab.dataset.tab).classList.add("active");
   });
 });
 
-// ========== COPY CODE ==========
-function copyCode() {
-  navigator.clipboard.writeText("VORTEX").then(() => {
-    const btn = document.querySelector(".btn-outline");
-    if (!btn) return;
-    const original = btn.textContent;
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = original), 1500);
-  });
+// Load settings (links, socials, theme)
+async function loadSettings() {
+  try {
+    const res = await fetch("/api/settings");
+    const s = await res.json();
+    if (s.rubyPlayLink) document.getElementById("ruby-play").href = s.rubyPlayLink;
+    if (s.upgPlayLink) document.getElementById("upg-play").href = s.upgPlayLink;
+    // Socials
+    const nav = document.getElementById("nav-socials");
+    const footer = document.getElementById("footer-socials");
+    let html = "";
+    if (s.discord) html += `<a href="${s.discord}" class="btn btn-discord" target="_blank">Discord</a>`;
+    if (s.twitter) html += `<a href="${s.twitter}" class="btn btn-outline btn-sm" target="_blank">X</a>`;
+    if (s.instagram) html += `<a href="${s.instagram}" class="btn btn-outline btn-sm" target="_blank">IG</a>`;
+    if (s.youtube) html += `<a href="${s.youtube}" class="btn btn-outline btn-sm" target="_blank">YT</a>`;
+    nav.innerHTML = html;
+    footer.innerHTML = html;
+  } catch (e) {}
 }
 
-// ========== INIT ==========
-loadRubyData();
-loadUpgraderData();
-
-// Refresh CSGORuby every 60s, Upgrader every 5 min
-setInterval(loadRubyData, 60_000);
-setInterval(loadUpgraderData, 300_000);
+loadRuby();
+loadUpgrader();
+loadSettings();
+setInterval(loadRuby, 60000);
+setInterval(loadUpgrader, 60000);
