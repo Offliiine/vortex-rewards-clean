@@ -58,10 +58,22 @@ body.theme-upgrader { --accent: #38bdf8; --accent-glow: rgba(56,189,248,0.45); }
   text-shadow: 0 0 12px var(--accent-glow);
   font-weight: 600;
 }
-.btn-kick {
-  background: var(--accent);
-  color: #052e16;
-  box-shadow: 0 0 14px var(--accent-glow);
+.social-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.45rem 1rem; border-radius: 999px; font-weight: 650; font-size: 0.8rem;
+  text-decoration: none; border: 2px solid; transition: opacity 0.15s;
+}
+.social-btn:hover { opacity: 0.9; }
+.discord-btn {
+  background: #1a1a2e; color: #fff; border-color: #5865F2;
+}
+.kick-btn {
+  background: #0a1f0a; color: #4ade80; border-color: #4ade80;
+}
+.kick-icon {
+  background: #4ade80; color: #0a1f0a; width: 18px; height: 18px;
+  border-radius: 4px; display: inline-grid; place-items: center;
+  font-weight: 800; font-size: 0.7rem;
 }
 .join-box {
   display: block; width: fit-content; margin: 0 auto 1.2rem;
