@@ -105,13 +105,18 @@ function copyCode() {
   alert("Code VORTEX copied!");
 }
 
-// Tabs
+// Tabs + theme switching
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelectorAll(".board").forEach((b) => b.classList.remove("active"));
     tab.classList.add("active");
     document.getElementById("board-" + tab.dataset.tab).classList.add("active");
+
+    // Switch theme
+    document.body.classList.remove("theme-ruby", "theme-upgrader");
+    if (tab.dataset.tab === "csgoruby") document.body.classList.add("theme-ruby");
+    if (tab.dataset.tab === "upgrader") document.body.classList.add("theme-upgrader");
   });
 });
 
