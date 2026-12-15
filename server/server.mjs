@@ -1,0 +1,261 @@
+/**
+ * VORTEX Rewards — Node server
+ *
+ * Features:
+ * - Live CSGORuby + Upgrader leaderboards
+ * - Simple password-protected Admin panel
+ * - Manual overrides for players / prizes / end dates
+ *
+ * Run:
+ *   CSGORUBY_API_KEY=xxx UPGRADER_API_KEY=yyy ADMIN_PASSWORD=yourpassword node server.mjs
+ */
+
+import express from "express";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
+import { readFileSync, writeFileSync, existsSync } from "fs";
+import crypto from "crypto";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const publicDir = join(__dirname, "..", "public");
+const dataFile = join(__dirname, "admin-data.json");
+
+const RUBY_ENDPOINT = "https://api.csgoruby.com/affiliate/creator/get-stats";
+const UPGRADER_ENDPOINT = "https://api.upgrader.com/affiliate/creator/get-stats"; // confirm with Upgrader if needed
+
+const RUBY_CACHE_MS = 60_000;
+const UPGRADER_CACHE_MS = 300_000;
+
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "vortexadmin";
+const tokens = new Set(); // simple in-memory tokens
+
+const app = express();
+app.use(express.json());
+const PORT = process.env.PORT || 3000;
+
+// ========== ADMIN DATA STORAGE ==========
+function loadAdminData() {
+  if (!existsSync(dataFile)) {
+    return {
+      rubyEndsAt: null,
+      upgraderEndsAt: null,
+      rubyPrizes: [175, 125, 100, 75, 50, 30, 20, 10, 10, 5],
+      upgraderPrizes: [250, 175, 125, 75, 50, 30, 15, 10, 10, 10],
+      rubyPlayers: [],      // empty = use live API
+      upgraderPlayers: [],  // empty = use live API
+    };
+  }
+  return JSON.parse(readFileSync(dataFile, "utf8"));
+}
+
+function saveAdminData(data) {
+  writeFileSync(dataFile, JSON.stringify(data, null, 2));
+}
+
+let adminData = loadAdminData();
+
+// ========== CACHES ==========
+let rubyCache = { at: 0, body: null };
+let upgraderCache = { at: 0, body: null };
+
+// ========== API FETCHERS ==========
+async function fetchRubyLeaderboard() {
+  const key = process.env.CSGORUBY_API_KEY;
+  if (!key) throw new Error("CSGORUBY_API_KEY is not set");
+
+  const response = await fetch(RUBY_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ apikey: key }),
+  });
+  const json = await response.json();
+  if (json.error) throw new Error(json.msg || json.error || "CSGORuby API error");
+
+  const data = json.data;
+  const pool = data.leaderboard?.config?.value ?? 0;
+  const prizeAmount = (r) =>
+    r.winnings != null ? r.winnings : Math.floor((pool * (r.percentage ?? 0)) / 100);
+
+  return {
+    players: data.summarizedBets || [],
+    prizes: (data.leaderboard?.rewards || []).map((r) => ({
+      place: r.place,
+      amount: prizeAmount(r),
+    })),
+    endsAt: data.dateRange?.to || data.leaderboard?.currentEntry?.end || null,
+  };
+}
+
+async function fetchUpgraderLeaderboard() {
+  const key = process.env.UPGRADER_API_KEY;
+  if (!key) throw new Error("UPGRADER_API_KEY is not set");
+
+  const now = new Date();
+  const to = now.toISOString().slice(0, 10);
+  const fromDate = new Date(now);
+  fromDate.setDate(fromDate.getDate() - 14);
+  const from = fromDate.toISOString().slice(0, 10);
+
+  const response = await fetch(UPGRADER_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ apikey: key, from, to }),
+  });
+  const json = await response.json();
+  if (json.error) throw new Error(json.msg || json.error || "Upgrader API error");
+
+  const data = json.data;
+  const players = (data.summarizedBets || []).map((p, i) => ({
+    rank: i + 1,
+    user: p.user,
+    wager: p.wager,
+    bets: p.bets,
+  }));
+
+  return { players, endsAt: data.dateRange?.to || null };
+}
+
+// ========== PUBLIC API ROUTES ==========
+app.get("/api/csgoruby", async (req, res) => {
+  try {
+    // Prefer manual override if set
+    if (adminData.rubyPlayers && adminData.rubyPlayers.length > 0) {
+      return res.json({
+        players: adminData.rubyPlayers.map((p) => ({
+          rank: p.rank,
+          user: { username: p.username, avatar: null },
+          wager: Math.round(p.wager * 100), // convert display coins → cents for frontend
+        })),
+        prizes: adminData.rubyPrizes.map((amount, i) => ({ place: i + 1, amount: amount * 100 })),
+        endsAt: adminData.rubyEndsAt,
+        source: "override",
+      });
+    }
+
+    if (Date.now() - rubyCache.at > RUBY_CACHE_MS || !rubyCache.body) {
+      rubyCache.at = Date.now();
+      try {
+        rubyCache.body = await fetchRubyLeaderboard();
+      } catch (err) {
+        console.error("[CSGORuby]", err.message);
+      }
+    }
+
+    const body = rubyCache.body || { players: [], prizes: [], endsAt: null };
+    res.json({
+      ...body,
+      endsAt: adminData.rubyEndsAt || body.endsAt,
+      prizes: adminData.rubyPrizes
+        ? adminData.rubyPrizes.map((a, i) => ({ place: i + 1, amount: a * 100 }))
+        : body.prizes,
+      source: "api",
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/upgrader", async (req, res) => {
+  try {
+    if (adminData.upgraderPlayers && adminData.upgraderPlayers.length > 0) {
+      return res.json({
+        players: adminData.upgraderPlayers.map((p) => ({
+          rank: p.rank,
+          user: { username: p.username, avatar: null },
+          wager: Math.round(p.wager * 100), // dollars → cents
+        })),
+        endsAt: adminData.upgraderEndsAt,
+        source: "override",
+      });
+    }
+
+    if (Date.now() - upgraderCache.at > UPGRADER_CACHE_MS || !upgraderCache.body) {
+      upgraderCache.at = Date.now();
+      try {
+        upgraderCache.body = await fetchUpgraderLeaderboard();
+      } catch (err) {
+        console.error("[Upgrader]", err.message);
+      }
+    }
+
+    const body = upgraderCache.body || { players: [], endsAt: null };
+    res.json({
+      ...body,
+      endsAt: adminData.upgraderEndsAt || body.endsAt,
+      source: "api",
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ========== ADMIN AUTH ==========
+function requireAdmin(req, res, next) {
+  const auth = req.headers.authorization || "";
+  const token = auth.replace("Bearer ", "");
+  if (!tokens.has(token)) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+app.post("/api/admin/login", (req, res) => {
+  const { password } = req.body || {};
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Wrong password" });
+  }
+  const token = crypto.randomBytes(24).toString("hex");
+  tokens.add(token);
+  res.json({ token });
+});
+
+app.get("/api/admin/data", requireAdmin, (req, res) => {
+  res.json(adminData);
+});
+
+app.post("/api/admin/dates", requireAdmin, (req, res) => {
+  const { rubyEndsAt, upgraderEndsAt } = req.body || {};
+  adminData.rubyEndsAt = rubyEndsAt || null;
+  adminData.upgraderEndsAt = upgraderEndsAt || null;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/prizes", requireAdmin, (req, res) => {
+  const { rubyPrizes, upgraderPrizes } = req.body || {};
+  if (rubyPrizes) adminData.rubyPrizes = rubyPrizes;
+  if (upgraderPrizes) adminData.upgraderPrizes = upgraderPrizes;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/players", requireAdmin, (req, res) => {
+  const { rubyPlayers, upgraderPlayers } = req.body || {};
+  if (rubyPlayers !== undefined) adminData.rubyPlayers = rubyPlayers;
+  if (upgraderPlayers !== undefined) adminData.upgraderPlayers = upgraderPlayers;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    csgorubyKey: Boolean(process.env.CSGORUBY_API_KEY),
+    upgraderKey: Boolean(process.env.UPGRADER_API_KEY),
+    hasAdminPassword: Boolean(process.env.ADMIN_PASSWORD),
+  });
+});
+
+// Static + SPA
+app.use(express.static(publicDir));
+app.get("*", (req, res) => {
+  res.sendFile(join(publicDir, "index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`\n  VORTEX Rewards → http://localhost:${PORT}`);
+  console.log(`  Admin panel   → http://localhost:${PORT}/admin.html`);
+  console.log(`  CSGORuby key  : ${Boolean(process.env.CSGORUBY_API_KEY)}`);
+  console.log(`  Upgrader key  : ${Boolean(process.env.UPGRADER_API_KEY)}`);
+  console.log(`  Admin pass    : ${ADMIN_PASSWORD === "vortexadmin" ? "vortexadmin (default — change it!)" : "custom"}\n`);
+});

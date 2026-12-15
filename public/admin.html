@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTEX Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-wrap { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .login-box { max-width: 360px; margin: 4rem auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; }
+    .login-box h1 { font-size: 1.4rem; margin-bottom: 1.2rem; text-align: center; }
+    .login-box input { width: 100%; padding: 0.7rem 1rem; border-radius: 10px; border: 1px solid var(--border); background: #0d1410; color: var(--text); font-size: 1rem; margin-bottom: 1rem; }
+    .login-box button { width: 100%; }
+    .admin-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .admin-section h2 { font-size: 1.15rem; margin-bottom: 1rem; color: var(--green-bright); }
+    .row { display: flex; gap: 0.75rem; margin-bottom: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .row input, .row select { padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: #0d1410; color: var(--text); font-size: 0.9rem; }
+    .row input.wager { width: 110px; }
+    .row input.name { width: 140px; }
+    .row input.prize { width: 80px; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+    .status { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .hidden { display: none !important; }
+    label { font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem; }
+    .field { margin-bottom: 0.9rem; }
+    .field input { width: 100%; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: #0d1410; color: var(--text); }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .msg { padding: 0.6rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; }
+    .msg.ok { background: rgba(34,197,94,0.15); color: var(--green-bright); }
+    .msg.err { background: rgba(220,38,38,0.15); color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- LOGIN -->
+  <div id="login-view" class="login-box">
+    <h1>VORTEX Admin</h1>
+    <input type="password" id="password" placeholder="Admin password" />
+    <button class="btn btn-primary" onclick="login()">Login</button>
+    <p id="login-error" class="status" style="color:#f87171; text-align:center;"></p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="admin-view" class="admin-wrap hidden">
+    <div class="top-bar">
+      <div class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">VORTEX <span class="logo-sub">ADMIN</span></span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="msg" class="msg hidden"></div>
+
+    <!-- END DATES -->
+    <div class="admin-section">
+      <h2>Leaderboard End Dates</h2>
+      <div class="row">
+        <div class="field" style="flex:1">
+          <label>CSGORuby ends at (ISO or leave blank)</label>
+          <input type="text" id="ruby-ends" placeholder="2026-12-29T00:00:00.000Z" />
+        </div>
+        <div class="field" style="flex:1">
+          <label>Upgrader ends at</label>
+          <input type="text" id="upg-ends" placeholder="2026-12-29T00:00:00.000Z" />
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveDates()">Save Dates</button>
+    </div>
+
+    <!-- CSGORUBY PRIZES -->
+    <div class="admin-section">
+      <h2>CSGORuby Prizes (Coins)</h2>
+      <div id="ruby-prizes"></div>
+      <button class="btn btn-primary btn-sm" onclick="savePrizes('ruby')">Save CSGORuby Prizes</button>
+    </div>
+
+    <!-- UPGRADER PRIZES -->
+    <div class="admin-section">
+      <h2>Upgrader Prizes (USD)</h2>
+      <div id="upg-prizes"></div>
+      <button class="btn btn-primary btn-sm" onclick="savePrizes('upgrader')">Save Upgrader Prizes</button>
+    </div>
+
+    <!-- CSGORUBY PLAYERS OVERRIDE -->
+    <div class="admin-section">
+      <h2>CSGORuby Players (Manual Override)</h2>
+      <p class="status" style="margin-bottom:0.8rem">Leave empty to use live API data. Fill this to force your own ranking.</p>
+      <div id="ruby-players"></div>
+      <div class="row" style="margin-top:0.8rem">
+        <button class="btn btn-outline btn-sm" onclick="addPlayer('ruby')">+ Add Player</button>
+        <button class="btn btn-primary btn-sm" onclick="savePlayers('ruby')">Save CSGORuby Players</button>
+        <button class="btn btn-danger btn-sm" onclick="clearPlayers('ruby')">Clear Override</button>
+      </div>
+    </div>
+
+    <!-- UPGRADER PLAYERS OVERRIDE -->
+    <div class="admin-section">
+      <h2>Upgrader Players (Manual Override)</h2>
+      <p class="status" style="margin-bottom:0.8rem">Leave empty to use live API data. Fill this to force your own ranking.</p>
+      <div id="upg-players"></div>
+      <div class="row" style="margin-top:0.8rem">
+        <button class="btn btn-outline btn-sm" onclick="addPlayer('upgrader')">+ Add Player</button>
+        <button class="btn btn-primary btn-sm" onclick="savePlayers('upgrader')">Save Upgrader Players</button>
+        <button class="btn btn-danger btn-sm" onclick="clearPlayers('upgrader')">Clear Override</button>
+      </div>
+    </div>
+
+    <p class="status" style="text-align:center; margin-top:2rem">
+      Changes appear on the public site within a few seconds.
+    </p>
+  </div>
+
+  <script>
+    let token = localStorage.getItem("vortex_admin_token") || "";
+
+    function showMsg(text, ok = true) {
+      const el = document.getElementById("msg");
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    async function login() {
+      const password = document.getElementById("password").value;
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("login-error").textContent = data.error || "Wrong password";
+        return;
+      }
+      token = data.token;
+      localStorage.setItem("vortex_admin_token", token);
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.remove("hidden");
+      loadAll();
+    }
+
+    function logout() {
+      token = "";
+      localStorage.removeItem("vortex_admin_token");
+      location.reload();
+    }
+
+    async function api(path, method = "GET", body) {
+      const opts = {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      if (res.status === 401) {
+        logout();
+        return null;
+      }
+      return res.json();
+    }
+
+    function renderPrizeInputs(containerId, prizes) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = prizes
+        .map(
+          (p, i) => `
+        <div class="row">
+          <span style="width:60px">#${i + 1}</span>
+          <input class="prize" type="number" value="${p}" data-idx="${i}" />
+        </div>`
+        )
+        .join("");
+    }
+
+    function renderPlayerInputs(containerId, players) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = (players || [])
+        .map(
+          (p, i) => `
+        <div class="row" data-idx="${i}">
+          <span style="width:40px">#${i + 1}</span>
+          <input class="name" placeholder="Username" value="${p.username || ""}" />
+          <input class="wager" type="number" step="0.01" placeholder="Wager" value="${p.wager || ""}" />
+          <button class="btn btn-danger btn-sm" onclick="removePlayer('${containerId}', ${i})">✕</button>
+        </div>`
+        )
+        .join("");
+    }
+
+    async function loadAll() {
+      const data = await api("/api/admin/data");
+      if (!data) return;
+
+      document.getElementById("ruby-ends").value = data.rubyEndsAt || "";
+      document.getElementById("upg-ends").value = data.upgraderEndsAt || "";
+
+      renderPrizeInputs("ruby-prizes", data.rubyPrizes || [175,125,100,75,50,30,20,10,10,5]);
+      renderPrizeInputs("upg-prizes", data.upgraderPrizes || [250,175,125,75,50,30,15,10,10,10]);
+
+      renderPlayerInputs("ruby-players", data.rubyPlayers || []);
+      renderPlayerInputs("upg-players", data.upgraderPlayers || []);
+    }
+
+    async function saveDates() {
+      const body = {
+        rubyEndsAt: document.getElementById("ruby-ends").value.trim() || null,
+        upgraderEndsAt: document.getElementById("upg-ends").value.trim() || null,
+      };
+      const res = await api("/api/admin/dates", "POST", body);
+      if (res) showMsg("Dates saved");
+    }
+
+    async function savePrizes(which) {
+      const container = which === "ruby" ? "ruby-prizes" : "upg-prizes";
+      const inputs = document.querySelectorAll(`#${container} input`);
+      const prizes = Array.from(inputs).map((i) => Number(i.value) || 0);
+      const body = which === "ruby" ? { rubyPrizes: prizes } : { upgraderPrizes: prizes };
+      const res = await api("/api/admin/prizes", "POST", body);
+      if (res) showMsg("Prizes saved");
+    }
+
+    function collectPlayers(containerId) {
+      const rows = document.querySelectorAll(`#${containerId} .row`);
+      return Array.from(rows).map((row, i) => {
+        const name = row.querySelector(".name").value.trim();
+        const wager = Number(row.querySelector(".wager").value) || 0;
+        return { rank: i + 1, username: name, wager };
+      }).filter((p) => p.username);
+    }
+
+    async function savePlayers(which) {
+      const container = which === "ruby" ? "ruby-players" : "upg-players";
+      const players = collectPlayers(container);
+      const body = which === "ruby" ? { rubyPlayers: players } : { upgraderPlayers: players };
+      const res = await api("/api/admin/players", "POST", body);
+      if (res) showMsg("Players saved");
+    }
+
+    async function clearPlayers(which) {
+      const body = which === "ruby" ? { rubyPlayers: [] } : { upgraderPlayers: [] };
+      const res = await api("/api/admin/players", "POST", body);
+      if (res) {
+        showMsg("Override cleared — using live API data");
+        loadAll();
+      }
+    }
+
+    function addPlayer(which) {
+      const container = which === "ruby" ? "ruby-players" : "upg-players";
+      const el = document.getElementById(container);
+      const idx = el.querySelectorAll(".row").length;
+      const div = document.createElement("div");
+      div.className = "row";
+      div.dataset.idx = idx;
+      div.innerHTML = `
+        <span style="width:40px">#${idx + 1}</span>
+        <input class="name" placeholder="Username" />
+        <input class="wager" type="number" step="0.01" placeholder="Wager" />
+        <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+      `;
+      el.appendChild(div);
+    }
+
+    function removePlayer(containerId, idx) {
+      // just re-render after removal is simpler, but for now remove the row
+      const rows = document.querySelectorAll(`#${containerId} .row`);
+      if (rows[idx]) rows[idx].remove();
+    }
+
+    // Auto-login if token exists
+    if (token) {
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.remove("hidden");
+      loadAll();
+    }
+  </script>
+</body>
+</html>

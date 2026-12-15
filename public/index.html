@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTEX Rewards — Leaderboards</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-left">
+      <div class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">VORTEX<span class="logo-sub">REWARDS</span></span>
+      </div>
+    </div>
+    <div class="nav-center">
+      <a href="#home" class="nav-link active">Home</a>
+      <a href="#leaderboard" class="nav-link">Leaderboard</a>
+      <a href="#how" class="nav-link">How it Works</a>
+    </div>
+    <div class="nav-right">
+      <a href="https://discord.gg/" class="btn btn-discord" target="_blank" rel="noopener">Discord</a>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <section id="home" class="section hero">
+    <div class="hero-content">
+      <div class="code-badge">
+        <span>CODE</span>
+        <strong>VORTEX</strong>
+      </div>
+      <h1>Climb the Ranks.<br/>Claim the Rewards.</h1>
+      <p class="hero-sub">
+        Play under code <span class="highlight">VORTEX</span> on CSGORuby and Upgrader.
+        Top wagerers split the prize pools every two weeks.
+      </p>
+      <div class="hero-actions">
+        <a href="#leaderboard" class="btn btn-primary">View Leaderboards</a>
+        <button class="btn btn-outline" onclick="copyCode()">Copy Code</button>
+      </div>
+    </div>
+
+    <div class="platforms">
+      <div class="platform-card">
+        <div class="platform-logo ruby-logo">CSGO<span>RUBY</span></div>
+        <div class="platform-prize">600 C Prize Pool</div>
+        <div class="platform-desc">Bi-weekly leaderboard</div>
+        <a href="https://csgoruby.com/r/VORTEX" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
+      </div>
+      <div class="platform-card">
+        <div class="platform-logo upgrader-logo">
+          <span class="up-icon">Up</span> Upgrader
+        </div>
+        <div class="platform-prize">$750 Prize Pool</div>
+        <div class="platform-desc">Bi-weekly leaderboard</div>
+        <a href="https://upgrader.com/" class="btn btn-sm" target="_blank" rel="noopener">Play Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section id="leaderboard" class="section">
+    <div class="section-header">
+      <h2>Leaderboards</h2>
+      <p>Live rankings • Bi-weekly reset</p>
+    </div>
+
+    <!-- Tabs with logos -->
+    <div class="tabs">
+      <button class="tab active" data-tab="csgoruby">
+        <span class="tab-logo ruby-tab">CSGORuby</span>
+      </button>
+      <button class="tab" data-tab="upgrader">
+        <span class="tab-logo upgrader-tab">Upgrader</span>
+      </button>
+    </div>
+
+    <!-- CSGORuby Board -->
+    <div id="board-csgoruby" class="board active">
+      <div class="board-header">
+        <div class="board-platform">
+          <div class="platform-badge ruby-badge">CSGORuby</div>
+          <div class="board-code">CODE: <strong>VORTEX</strong></div>
+        </div>
+        <div class="countdown" id="countdown-ruby">
+          <span class="cd-label">ENDS IN</span>
+          <div class="cd-time">
+            <div><span id="ruby-days">--</span><small>D</small></div>
+            <div><span id="ruby-hours">--</span><small>H</small></div>
+            <div><span id="ruby-mins">--</span><small>M</small></div>
+            <div><span id="ruby-secs">--</span><small>S</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="podium" id="podium-ruby"></div>
+
+      <div class="table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>Place</th>
+              <th>User</th>
+              <th>Wagered</th>
+              <th>Prize</th>
+            </tr>
+          </thead>
+          <tbody id="table-ruby"></tbody>
+        </table>
+      </div>
+      <p class="update-note">Data refreshes every 60 seconds • Amounts in CSGORuby Coins (C)</p>
+    </div>
+
+    <!-- Upgrader Board -->
+    <div id="board-upgrader" class="board">
+      <div class="board-header">
+        <div class="board-platform">
+          <div class="platform-badge upgrader-badge">
+            <span class="up-icon-sm">Up</span> Upgrader
+          </div>
+          <div class="board-code">CODE: <strong>VORTEX</strong></div>
+        </div>
+        <div class="countdown" id="countdown-upgrader">
+          <span class="cd-label">ENDS IN</span>
+          <div class="cd-time">
+            <div><span id="upg-days">--</span><small>D</small></div>
+            <div><span id="upg-hours">--</span><small>H</small></div>
+            <div><span id="upg-mins">--</span><small>M</small></div>
+            <div><span id="upg-secs">--</span><small>S</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="podium" id="podium-upgrader"></div>
+
+      <div class="table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>Place</th>
+              <th>User</th>
+              <th>Wagered</th>
+              <th>Prize</th>
+            </tr>
+          </thead>
+          <tbody id="table-upgrader"></tbody>
+        </table>
+      </div>
+      <p class="update-note">Live data • Amounts in USD</p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="section how">
+    <div class="section-header">
+      <h2>How It Works</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Sign up with code</h3>
+        <p>Create an account on CSGORuby or Upgrader using code <strong>VORTEX</strong>.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Play & Wager</h3>
+        <p>Every wager under the code counts toward the bi-weekly leaderboard.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Climb the ranks</h3>
+        <p>Top players split the prize pool. Rankings update live.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>Get paid</h3>
+        <p>Winners are paid out at the end of each 2-week period.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="logo">
+        <span class="logo-icon">V</span>
+        <span class="logo-text">VORTEX<span class="logo-sub">REWARDS</span></span>
+      </div>
+      <p>Not affiliated with CSGORuby or Upgrader. Play responsibly.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
