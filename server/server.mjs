@@ -126,9 +126,9 @@ async function fetchUpgraderLeaderboard() {
 // ========== PUBLIC API ROUTES ==========
 app.get("/api/packy", (req, res) => {
   res.json({
-    players: adminData.packyPlayers || [],
-    endsAt: adminData.packyEndsAt || null,
-    source: "manual",
+    players: [],
+    endsAt: null,
+    source: "coming-soon",
   });
 });
 

@@ -130,18 +130,18 @@ async function loadPlatform(platform) {
     const endpoint = isRuby ? "/api/csgoruby" : isUpg ? "/api/upgrader" : "/api/packy";
     const res = await fetch(endpoint);
     const data = await res.json();
-    const players = data.players || [];
+    const players = isPacky ? [] : (data.players || []);
     const prizes = isRuby ? PRIZES_RUBY : isUpg ? PRIZES_UPG : PRIZES_PACKY;
     const formatter = isRuby ? formatCoins : formatUSD;
     renderPodium(players, prizes, formatter);
     renderTable(players, prizes, formatter);
-    if (data.endsAt) {
-      startCountdown(data.endsAt);
-    } else if (isPacky) {
+    if (isPacky) {
       document.getElementById("cd-days").textContent = "COMING";
       document.getElementById("cd-hours").textContent = "SOON";
       document.getElementById("cd-mins").textContent = "--";
       document.getElementById("cd-secs").textContent = "--";
+    } else if (data.endsAt) {
+      startCountdown(data.endsAt);
     }
   } catch (e) {
     console.error(e);
