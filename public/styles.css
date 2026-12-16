@@ -44,7 +44,20 @@ body {
 
 body.theme-ruby { --accent: #f43f5e; --accent-glow: rgba(244,63,94,0.45); }
 body.theme-upgrader { --accent: #38bdf8; --accent-glow: rgba(56,189,248,0.45); }
-body.theme-packy { --accent: #a855f7; --accent-glow: rgba(168,85,247,0.45); }
+body.theme-packy {
+  --accent: #a855f7;
+  --accent-glow: rgba(168, 85, 247, 0.5);
+}
+body.theme-packy .join-box,
+body.theme-packy .btn-primary,
+body.theme-packy .plat-btn.active {
+  background: #a855f7;
+  border-color: #a855f7;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+}
+body.theme-packy .lb-header h2 {
+  text-shadow: 0 0 30px rgba(168, 85, 247, 0.6);
+}
 
 .nav {
   display: flex; align-items: center; justify-content: space-between;
