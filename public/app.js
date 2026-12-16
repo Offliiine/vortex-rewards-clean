@@ -68,6 +68,7 @@ function renderTable(players, prizes, formatter) {
 }
 
 function startCountdown(iso) {
+  if (window._cdInterval) clearInterval(window._cdInterval);
   currentEndsAt = iso;
   function tick() {
     if (!currentEndsAt) {
@@ -89,7 +90,7 @@ function startCountdown(iso) {
     document.getElementById("cd-secs").textContent = String(s).padStart(2, "0");
   }
   tick();
-  if (!window._cdInterval) window._cdInterval = setInterval(tick, 1000);
+  window._cdInterval = setInterval(tick, 1000);
 }
 
 async function loadPlatform(platform) {
@@ -116,9 +117,9 @@ async function loadPlatform(platform) {
     packy: "https://packy.gg/",
   };
 
-  document.getElementById("lb-title").textContent = titles[platform];
-  document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${names[platform]}</span> TO CLIMB THE LEADERBOARD`;
-  document.getElementById("pool-amount").textContent = pools[platform];
+  document.getElementById("lb-title").textContent = titles[platform] || "LEADERBOARD";
+  document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${names[platform] || platform}</span> TO CLIMB THE LEADERBOARD`;
+  document.getElementById("pool-amount").textContent = pools[platform] || "—";
 
   const joinBtn = document.getElementById("join-btn");
   const joinTexts = {
@@ -141,6 +142,8 @@ async function loadPlatform(platform) {
     renderPodium(players, prizes, formatter);
     renderTable(players, prizes, formatter);
     if (isPacky) {
+      if (window._cdInterval) clearInterval(window._cdInterval);
+      currentEndsAt = null;
       document.getElementById("cd-days").textContent = "COMING";
       document.getElementById("cd-hours").textContent = "SOON";
       document.getElementById("cd-mins").textContent = "--";
@@ -155,9 +158,11 @@ async function loadPlatform(platform) {
 
 document.querySelectorAll(".plat-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    console.log("Switching to:", tab);
     document.querySelectorAll(".plat-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    loadPlatform(btn.dataset.tab);
+    loadPlatform(tab);
   });
 });
 
