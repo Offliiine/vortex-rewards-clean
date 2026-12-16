@@ -121,9 +121,14 @@ async function loadPlatform(platform) {
   document.getElementById("pool-amount").textContent = pools[platform];
 
   const joinBtn = document.getElementById("join-btn");
+  const joinTexts = {
+    csgoruby: "JOIN CSGORUBY WITH CODE VORTEX",
+    upgrader: "JOIN UPGRADER WITH CODE VORTEX",
+    packy: "JOIN PACKY.GG WITH CODE VORTEX",
+  };
   if (joinBtn) {
     joinBtn.href = links[platform];
-    joinBtn.textContent = `JOIN ${names[platform]} WITH CODE VORTEX`;
+    joinBtn.textContent = joinTexts[platform];
   }
 
   try {
