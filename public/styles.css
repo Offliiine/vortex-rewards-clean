@@ -44,6 +44,7 @@ body {
 
 body.theme-ruby { --accent: #f43f5e; --accent-glow: rgba(244,63,94,0.45); }
 body.theme-upgrader { --accent: #38bdf8; --accent-glow: rgba(56,189,248,0.45); }
+body.theme-packy { --accent: #a855f7; --accent-glow: rgba(168,85,247,0.45); }
 
 .nav {
   display: flex; align-items: center; justify-content: space-between;

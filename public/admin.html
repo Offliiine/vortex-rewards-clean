@@ -61,14 +61,30 @@
       <button class="btn btn-primary btn-sm" onclick="saveLinks()">Save Links</button>
     </div>
 
+    <div class="admin-section">
+      <h2>Packy.gg API (Coming Soon)</h2>
+      <p class="status">When you have the Packy.gg API key and endpoint, enter it here. The leaderboard will switch from manual to live data.</p>
+      <div class="field"><label>Packy API Key</label><input id="packy-key" placeholder="Paste API key when available" /></div>
+      <div class="field"><label>Packy API Endpoint</label><input id="packy-endpoint" placeholder="https://api.packy.gg/..." /></div>
+      <button class="btn btn-primary btn-sm" onclick="savePackyApi()">Save Packy API</button>
+    </div>
+
     <!-- END DATES -->
     <div class="admin-section">
-      <h2>Leaderboard End Dates</h2>
+      <h2>Leaderboard Dates</h2>
       <div class="row">
+        <div class="field" style="flex:1"><label>CSGORuby starts at</label><input type="text" id="ruby-starts" placeholder="2026-12-15T00:00:00.000Z" /></div>
         <div class="field" style="flex:1"><label>CSGORuby ends at</label><input type="text" id="ruby-ends" placeholder="2026-12-29T00:00:00.000Z" /></div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1"><label>Upgrader starts at</label><input type="text" id="upg-starts" placeholder="2026-12-15T00:00:00.000Z" /></div>
         <div class="field" style="flex:1"><label>Upgrader ends at</label><input type="text" id="upg-ends" placeholder="2026-12-29T00:00:00.000Z" /></div>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="saveDates()">Save Dates</button>
+      <div class="row">
+        <div class="field" style="flex:1"><label>Packy starts at</label><input type="text" id="packy-starts" placeholder="2026-12-15T00:00:00.000Z" /></div>
+        <div class="field" style="flex:1"><label>Packy ends at</label><input type="text" id="packy-ends" placeholder="2026-12-29T00:00:00.000Z" /></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveDates()">Save All Dates</button>
     </div>
 
     <!-- PRIZES -->
@@ -171,8 +187,12 @@
     async function loadAll() {
       const data = await api("/api/admin/data");
       if (!data) return;
+      document.getElementById("ruby-starts").value = data.rubyStartsAt || "";
       document.getElementById("ruby-ends").value = data.rubyEndsAt || "";
+      document.getElementById("upg-starts").value = data.upgraderStartsAt || "";
       document.getElementById("upg-ends").value = data.upgraderEndsAt || "";
+      document.getElementById("packy-starts").value = data.packyStartsAt || "";
+      document.getElementById("packy-ends").value = data.packyEndsAt || "";
       document.getElementById("ruby-play-link").value = data.rubyPlayLink || "";
       document.getElementById("upg-play-link").value = data.upgPlayLink || "";
       document.getElementById("discord").value = data.discord || "";
@@ -198,10 +218,23 @@
       if (res) showMsg("Links saved");
     }
 
+    async function savePackyApi() {
+      const body = {
+        packyApiKey: document.getElementById("packy-key").value.trim(),
+        packyEndpoint: document.getElementById("packy-endpoint").value.trim(),
+      };
+      const res = await api("/api/admin/packy-api", "POST", body);
+      if (res) showMsg("Packy API settings saved");
+    }
+
     async function saveDates() {
       const body = {
+        rubyStartsAt: document.getElementById("ruby-starts").value.trim() || null,
         rubyEndsAt: document.getElementById("ruby-ends").value.trim() || null,
+        upgraderStartsAt: document.getElementById("upg-starts").value.trim() || null,
         upgraderEndsAt: document.getElementById("upg-ends").value.trim() || null,
+        packyStartsAt: document.getElementById("packy-starts").value.trim() || null,
+        packyEndsAt: document.getElementById("packy-ends").value.trim() || null,
       };
       const res = await api("/api/admin/dates", "POST", body);
       if (res) showMsg("Dates saved");

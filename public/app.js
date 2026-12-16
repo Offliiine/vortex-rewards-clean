@@ -1,5 +1,6 @@
 const PRIZES_RUBY = [175, 125, 100, 75, 50, 30, 20, 10, 10, 5];
 const PRIZES_UPG = [250, 175, 125, 75, 50, 30, 15, 10, 10, 10];
+const PRIZES_PACKY = [175, 125, 75, 50, 20, 15, 10, 10, 10, 10];
 
 let currentPlatform = "csgoruby";
 let currentEndsAt = null;
@@ -69,7 +70,13 @@ function renderTable(players, prizes, formatter) {
 function startCountdown(iso) {
   currentEndsAt = iso;
   function tick() {
-    if (!currentEndsAt) return;
+    if (!currentEndsAt) {
+      document.getElementById("cd-days").textContent = "--";
+      document.getElementById("cd-hours").textContent = "--";
+      document.getElementById("cd-mins").textContent = "--";
+      document.getElementById("cd-secs").textContent = "--";
+      return;
+    }
     const end = new Date(currentEndsAt).getTime();
     const diff = Math.max(0, end - Date.now());
     const d = Math.floor(diff / 86400000);
@@ -88,28 +95,54 @@ function startCountdown(iso) {
 async function loadPlatform(platform) {
   currentPlatform = platform;
   const isRuby = platform === "csgoruby";
-  document.body.classList.remove("theme-ruby", "theme-upgrader");
-  document.body.classList.add(isRuby ? "theme-ruby" : "theme-upgrader");
+  const isUpg = platform === "upgrader";
+  const isPacky = platform === "packy";
 
-  document.getElementById("lb-title").textContent = isRuby ? "CSGORUBY WAGER RACE" : "UPGRADER WAGER RACE";
-  document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${isRuby ? "CSGORUBY" : "UPGRADER"}</span> TO CLIMB THE LEADERBOARD`;
-  document.getElementById("pool-amount").textContent = isRuby ? "600 C" : "$750";
+  document.body.classList.remove("theme-ruby", "theme-upgrader", "theme-packy");
+  if (isRuby) document.body.classList.add("theme-ruby");
+  if (isUpg) document.body.classList.add("theme-upgrader");
+  if (isPacky) document.body.classList.add("theme-packy");
+
+  const titles = {
+    csgoruby: "CSGORUBY WAGER RACE",
+    upgrader: "UPGRADER WAGER RACE",
+    packy: "PACKY.GG WAGER RACE",
+  };
+  const names = { csgoruby: "CSGORUBY", upgrader: "UPGRADER", packy: "PACKY.GG" };
+  const pools = { csgoruby: "600 C", upgrader: "$750", packy: "500" };
+  const links = {
+    csgoruby: "https://csgoruby.com/ref/VORTEX",
+    upgrader: "https://upgrader.com/r/VORTEX",
+    packy: "https://packy.gg/",
+  };
+
+  document.getElementById("lb-title").textContent = titles[platform];
+  document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${names[platform]}</span> TO CLIMB THE LEADERBOARD`;
+  document.getElementById("pool-amount").textContent = pools[platform];
 
   const joinBtn = document.getElementById("join-btn");
   if (joinBtn) {
-    joinBtn.href = isRuby ? "https://csgoruby.com/ref/VORTEX" : "https://upgrader.com/r/VORTEX";
-    joinBtn.textContent = isRuby ? "JOIN CSGORUBY WITH CODE VORTEX" : "JOIN UPGRADER WITH CODE VORTEX";
+    joinBtn.href = links[platform];
+    joinBtn.textContent = `JOIN ${names[platform]} WITH CODE VORTEX`;
   }
 
   try {
-    const res = await fetch(isRuby ? "/api/csgoruby" : "/api/upgrader");
+    const endpoint = isRuby ? "/api/csgoruby" : isUpg ? "/api/upgrader" : "/api/packy";
+    const res = await fetch(endpoint);
     const data = await res.json();
     const players = data.players || [];
-    const prizes = isRuby ? PRIZES_RUBY : PRIZES_UPG;
+    const prizes = isRuby ? PRIZES_RUBY : isUpg ? PRIZES_UPG : PRIZES_PACKY;
     const formatter = isRuby ? formatCoins : formatUSD;
     renderPodium(players, prizes, formatter);
     renderTable(players, prizes, formatter);
-    if (data.endsAt) startCountdown(data.endsAt);
+    if (data.endsAt) {
+      startCountdown(data.endsAt);
+    } else if (isPacky) {
+      document.getElementById("cd-days").textContent = "COMING";
+      document.getElementById("cd-hours").textContent = "SOON";
+      document.getElementById("cd-mins").textContent = "--";
+      document.getElementById("cd-secs").textContent = "--";
+    }
   } catch (e) {
     console.error(e);
   }

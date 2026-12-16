@@ -43,6 +43,8 @@ function loadAdminData() {
       upgraderPrizes: [250, 175, 125, 75, 50, 30, 15, 10, 10, 10],
       rubyPlayers: [],
       upgraderPlayers: [],
+      packyPlayers: [],
+      packyEndsAt: null,
       rubyPlayLink: "https://csgoruby.com/r/VORTEX",
       upgPlayLink: "https://upgrader.com/",
       discord: "",
@@ -122,6 +124,14 @@ async function fetchUpgraderLeaderboard() {
 }
 
 // ========== PUBLIC API ROUTES ==========
+app.get("/api/packy", (req, res) => {
+  res.json({
+    players: adminData.packyPlayers || [],
+    endsAt: adminData.packyEndsAt || null,
+    source: "manual",
+  });
+});
+
 app.get("/api/csgoruby", async (req, res) => {
   try {
     // Prefer manual override if set
@@ -219,7 +229,25 @@ app.get("/api/admin/data", requireAdmin, (req, res) => {
   res.json(adminData);
 });
 
+app.post("/api/admin/packy-api", requireAdmin, (req, res) => {
+  const { packyApiKey, packyEndpoint } = req.body || {};
+  if (packyApiKey !== undefined) adminData.packyApiKey = packyApiKey;
+  if (packyEndpoint !== undefined) adminData.packyEndpoint = packyEndpoint;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
+
 app.post("/api/admin/dates", requireAdmin, (req, res) => {
+  const { rubyStartsAt, rubyEndsAt, upgraderStartsAt, upgraderEndsAt, packyStartsAt, packyEndsAt } = req.body || {};
+  if (rubyStartsAt !== undefined) adminData.rubyStartsAt = rubyStartsAt;
+  if (rubyEndsAt !== undefined) adminData.rubyEndsAt = rubyEndsAt;
+  if (upgraderStartsAt !== undefined) adminData.upgraderStartsAt = upgraderStartsAt;
+  if (upgraderEndsAt !== undefined) adminData.upgraderEndsAt = upgraderEndsAt;
+  if (packyStartsAt !== undefined) adminData.packyStartsAt = packyStartsAt;
+  if (packyEndsAt !== undefined) adminData.packyEndsAt = packyEndsAt;
+  saveAdminData(adminData);
+  res.json({ ok: true });
+});
   const { rubyEndsAt, upgraderEndsAt } = req.body || {};
   adminData.rubyEndsAt = rubyEndsAt || null;
   adminData.upgraderEndsAt = upgraderEndsAt || null;
