@@ -248,12 +248,6 @@ app.post("/api/admin/dates", requireAdmin, (req, res) => {
   saveAdminData(adminData);
   res.json({ ok: true });
 });
-  const { rubyEndsAt, upgraderEndsAt } = req.body || {};
-  adminData.rubyEndsAt = rubyEndsAt || null;
-  adminData.upgraderEndsAt = upgraderEndsAt || null;
-  saveAdminData(adminData);
-  res.json({ ok: true });
-});
 
 app.post("/api/admin/prizes", requireAdmin, (req, res) => {
   const { rubyPrizes, upgraderPrizes } = req.body || {};
