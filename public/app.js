@@ -114,7 +114,7 @@ async function loadPlatform(platform) {
   const links = {
     csgoruby: "https://csgoruby.com/ref/VORTEX",
     upgrader: "https://upgrader.com/r/VORTEX",
-    packy: "https://packy.gg/",
+    packy: "https://packy.gg/r/vortex",
   };
 
   document.getElementById("lb-title").textContent = titles[platform] || "LEADERBOARD";
