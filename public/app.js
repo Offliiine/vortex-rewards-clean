@@ -1,6 +1,6 @@
 const PRIZES_RUBY = [175, 125, 100, 75, 50, 30, 20, 10, 10, 5];
 const PRIZES_UPG = [250, 175, 125, 75, 50, 30, 15, 10, 10, 10];
-const PRIZES_PACKY = [175, 125, 75, 50, 20, 15, 10, 10, 10, 10];
+const PRIZES_PACKY = [175, 100, 65, 45, 30, 25, 20, 15, 15, 10];
 
 let currentPlatform = "csgoruby";
 let currentEndsAt = null;
@@ -119,7 +119,10 @@ async function loadPlatform(platform) {
 
   document.getElementById("lb-title").textContent = titles[platform] || "LEADERBOARD";
   document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${names[platform] || platform}</span> TO CLIMB THE LEADERBOARD`;
-  document.getElementById("pool-amount").textContent = pools[platform] || "—";
+  document.getElementById("pool-amount").textContent = data.pool ? "$" + data.pool : (pools[platform] || "—");
+
+  const packyNote = document.getElementById("packy-note");
+  if (packyNote) packyNote.style.display = isPacky ? "block" : "none";
 
   const joinBtn = document.getElementById("join-btn");
   const joinTexts = {
@@ -136,20 +139,20 @@ async function loadPlatform(platform) {
     const endpoint = isRuby ? "/api/csgoruby" : isUpg ? "/api/upgrader" : "/api/packy";
     const res = await fetch(endpoint);
     const data = await res.json();
-    const players = isPacky ? [] : (data.players || []);
+    const players = data.players || [];
     const prizes = isRuby ? PRIZES_RUBY : isUpg ? PRIZES_UPG : PRIZES_PACKY;
     const formatter = isRuby ? formatCoins : formatUSD;
     renderPodium(players, prizes, formatter);
     renderTable(players, prizes, formatter);
-    if (isPacky) {
+    if (data.endsAt) {
+      startCountdown(data.endsAt);
+    } else if (isPacky) {
       if (window._cdInterval) clearInterval(window._cdInterval);
       currentEndsAt = null;
       document.getElementById("cd-days").textContent = "COMING";
       document.getElementById("cd-hours").textContent = "SOON";
       document.getElementById("cd-mins").textContent = "--";
       document.getElementById("cd-secs").textContent = "--";
-    } else if (data.endsAt) {
-      startCountdown(data.endsAt);
     }
   } catch (e) {
     console.error(e);

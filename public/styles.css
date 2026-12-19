@@ -152,7 +152,13 @@ h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -0
   padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
   margin: 0 auto 1.2rem; display: flex; justify-content: center; width: fit-content;
 }
-.pool-badge span { color: var(--accent); }
+.packy-note {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.4rem auto 0.8rem;
+  max-width: 420px;
+}
 
 .countdown-box {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);

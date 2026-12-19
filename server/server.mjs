@@ -124,12 +124,75 @@ async function fetchUpgraderLeaderboard() {
 }
 
 // ========== PUBLIC API ROUTES ==========
-app.get("/api/packy", (req, res) => {
-  res.json({
-    players: [],
-    endsAt: null,
-    source: "coming-soon",
-  });
+const PACKY_ENDPOINT = "https://packy.gg/v1/affiliate/leaderboard/external";
+const PACKY_CACHE_MS = 60_000;
+
+let packyCache = { at: 0, body: null };
+
+async function fetchPackyLeaderboard() {
+  const apiKey = process.env.PACKY_API_KEY;
+  const customKey = process.env.PACKY_CUSTOM_KEY;
+  if (!apiKey) throw new Error("PACKY_API_KEY is not set");
+
+  const headers = { "X-API-Key": apiKey };
+  if (customKey) headers["x-custom-key"] = customKey;
+
+  const response = await fetch(PACKY_ENDPOINT, { headers });
+  const json = await response.json();
+  if (!json.success) throw new Error(json.message || "Packy API error");
+
+  const boards = json.data?.leaderboards || [];
+  const active = boards.find((b) => b.time_status === "active") || boards[0];
+  if (!active) return { players: [], endsAt: null, prizes: [] };
+
+  const players = (active.entries || []).map((e) => ({
+    rank: e.rank,
+    user: { username: e.username || "—", avatar: e.image_url },
+    wager: Math.round(parseFloat(e.total_wagered_usd || "0") * 100),
+  }));
+
+  const prizes = (active.prize_tiers || []).map((t) => ({
+    place: t.position,
+    amount: Math.round(parseFloat(t.prize_amount_usd || "0") * 100),
+  }));
+
+  return {
+    players,
+    prizes,
+    endsAt: active.end_date || null,
+    pool: active.total_prize_usd || null,
+  };
+}
+
+app.get("/api/packy", async (req, res) => {
+  try {
+    if (adminData.packyPlayers && adminData.packyPlayers.length > 0) {
+      return res.json({
+        players: adminData.packyPlayers.map((p) => ({
+          rank: p.rank,
+          user: { username: p.username, avatar: null },
+          wager: Math.round(p.wager * 100),
+        })),
+        endsAt: adminData.packyEndsAt,
+        source: "override",
+      });
+    }
+
+    if (Date.now() - packyCache.at > PACKY_CACHE_MS || !packyCache.body) {
+      packyCache.at = Date.now();
+      try {
+        packyCache.body = await fetchPackyLeaderboard();
+      } catch (err) {
+        console.error("[Packy]", err.message);
+        if (!packyCache.body) return res.json({ players: [], endsAt: null, source: "error" });
+      }
+    }
+
+    const body = packyCache.body || { players: [], endsAt: null };
+    res.json({ ...body, source: "live" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get("/api/csgoruby", async (req, res) => {
