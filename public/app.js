@@ -110,7 +110,7 @@ async function loadPlatform(platform) {
     packy: "PACKY.GG WAGER RACE",
   };
   const names = { csgoruby: "CSGORUBY", upgrader: "UPGRADER", packy: "PACKY.GG" };
-  const pools = { csgoruby: "600 C", upgrader: "$750", packy: "500" };
+  const pools = { csgoruby: "600 C", upgrader: "$750", packy: "$500" };
   const links = {
     csgoruby: "https://csgoruby.com/ref/VORTEX",
     upgrader: "https://upgrader.com/r/VORTEX",
@@ -119,10 +119,6 @@ async function loadPlatform(platform) {
 
   document.getElementById("lb-title").textContent = titles[platform] || "LEADERBOARD";
   document.getElementById("lb-subtitle").innerHTML = `WAGER ON <span>${names[platform] || platform}</span> TO CLIMB THE LEADERBOARD`;
-  document.getElementById("pool-amount").textContent = data.pool ? "$" + data.pool : (pools[platform] || "—");
-
-  const packyNote = document.getElementById("packy-note");
-  if (packyNote) packyNote.style.display = isPacky ? "block" : "none";
 
   const joinBtn = document.getElementById("join-btn");
   const joinTexts = {
@@ -144,6 +140,12 @@ async function loadPlatform(platform) {
     const formatter = isRuby ? formatCoins : formatUSD;
     renderPodium(players, prizes, formatter);
     renderTable(players, prizes, formatter);
+
+    document.getElementById("pool-amount").textContent = isPacky ? "$500" : (pools[platform] || "—");
+
+    const packyNote = document.getElementById("packy-note");
+    if (packyNote) packyNote.style.display = isPacky ? "block" : "none";
+
     if (data.endsAt) {
       startCountdown(data.endsAt);
     } else if (isPacky) {
