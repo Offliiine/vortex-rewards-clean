@@ -110,7 +110,7 @@ async function loadPlatform(platform) {
     packy: "PACKY.GG WAGER RACE",
   };
   const names = { csgoruby: "CSGORUBY", upgrader: "UPGRADER", packy: "PACKY.GG" };
-  const pools = { csgoruby: "600 C", upgrader: "$750", packy: "$500" };
+  const pools = { csgoruby: "400 C", upgrader: "$750", packy: "$500" };
   const links = {
     csgoruby: "https://csgoruby.com/ref/VORTEX",
     upgrader: "https://upgrader.com/r/VORTEX",
