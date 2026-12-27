@@ -39,7 +39,7 @@ function loadAdminData() {
     return {
       rubyEndsAt: null,
       upgraderEndsAt: null,
-      rubyPrizes: [175, 125, 100, 75, 50, 30, 20, 10, 10, 5],
+      rubyPrizes: [175, 95, 55, 25, 15, 10, 10, 5, 5, 5],
       upgraderPrizes: [250, 175, 125, 75, 50, 30, 15, 10, 10, 10],
       rubyPlayers: [],
       upgraderPlayers: [],
