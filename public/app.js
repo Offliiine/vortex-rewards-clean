@@ -236,6 +236,20 @@ function renderTicker() {
   track.innerHTML = block + block;
 }
 
+function joinSiteMarkup(siteId) {
+  if (siteId === "upgrader") {
+    return `<span class="join-site"><span class="brand-a">up</span><span class="brand-b">grader</span></span>`;
+  }
+  if (siteId === "csgoruby") {
+    return `<span class="join-site"><span class="brand-b">CSGO</span> <span class="brand-a">RUBY</span></span>`;
+  }
+  return `<span class="join-site"><span class="brand-b">PACKY.</span><span class="brand-a">GG</span></span>`;
+}
+
+function joinButtonMarkup(site) {
+  return `<span class="join-kicker">Join</span>${joinSiteMarkup(site.id)}`;
+}
+
 function renderBonuses() {
   document.getElementById("bonus-grid").innerHTML = ORDER.map((id) => {
     const site = SITES[id];
@@ -247,7 +261,7 @@ function renderBonuses() {
         <p>${formatPool(board.pool || 0, site.unit)} prize pool under code VORTEX.</p>
         <ul>${site.perks.map((perk) => `<li>${perk}</li>`).join("")}</ul>
         <div class="bonus-actions">
-          <a class="btn btn-primary" href="${site.join}" target="_blank" rel="noopener">${site.joinLabel}</a>
+          <a class="btn join-btn join-btn-${site.id}" href="${site.join}" target="_blank" rel="noopener">${joinButtonMarkup(site)}</a>
           <button class="btn btn-ghost copy-code" type="button">Copy VORTEX</button>
         </div>
       </article>`;
@@ -268,7 +282,9 @@ function renderBoard() {
   document.getElementById("site-note").textContent = site.note;
   const join = document.getElementById("join-btn");
   join.href = site.join;
-  join.textContent = site.joinLabel;
+  join.className = `btn join-btn join-btn-${site.id}`;
+  join.innerHTML = joinButtonMarkup(site);
+  join.setAttribute("aria-label", site.joinLabel);
 
   const podium = document.getElementById("podium");
   const tbody = document.getElementById("lb-table");
