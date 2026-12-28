@@ -489,7 +489,59 @@ h1 span {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.join-btn { min-width: 188px; align-self: stretch; }
+.join-btn {
+  --join-brand: #82e1ff;
+  min-width: 188px;
+  align-self: stretch;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.7rem 1.1rem;
+  background: rgba(8, 12, 16, 0.88);
+  color: #fff;
+  border: 1px solid color-mix(in srgb, var(--join-brand) 55%, white 8%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  font-weight: 800;
+}
+.join-btn::after { display: none; }
+.join-btn:hover {
+  border-color: color-mix(in srgb, var(--join-brand) 82%, white 10%);
+  background: rgba(12, 16, 20, 0.96);
+}
+.join-kicker {
+  font-family: Manrope, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+.join-site { line-height: 1; }
+.join-btn-upgrader { --join-brand: #82e1ff; }
+.join-btn-upgrader .join-site {
+  font-family: Nunito, sans-serif;
+  font-size: 1.48rem;
+  letter-spacing: -0.03em;
+}
+.join-btn-upgrader .brand-a { color: #82e1ff; }
+.join-btn-upgrader .brand-b { color: #fff; }
+.join-btn-csgoruby { --join-brand: #ff4d8d; }
+.join-btn-csgoruby .join-site {
+  font-family: Sora, sans-serif;
+  font-size: 1.18rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.join-btn-csgoruby .brand-a { color: #ff4d8d; }
+.join-btn-csgoruby .brand-b { color: #fff; }
+.join-btn-packy { --join-brand: #00a1ff; }
+.join-btn-packy .join-site {
+  font-family: "Archivo Black", sans-serif;
+  font-size: 1.16rem;
+  letter-spacing: 0.02em;
+}
+.join-btn-packy .brand-a { color: #00a1ff; }
+.join-btn-packy .brand-b { color: #fff; }
 
 .site-note {
   min-height: 1.2rem;
@@ -661,6 +713,10 @@ h1 span {
   padding-inline: 0.7rem;
   font-size: 0.86rem;
 }
+.bonus-actions .join-btn { min-width: 0; min-height: 72px; }
+.bonus-actions .join-btn-upgrader .join-site { font-size: 1.05rem; }
+.bonus-actions .join-btn-csgoruby .join-site,
+.bonus-actions .join-btn-packy .join-site { font-size: 0.86rem; }
 .board-section, .how-section, .bonus-section, .footer { scroll-margin-top: 88px; }
 
 .footer {
