@@ -15,7 +15,7 @@ const SITES = {
     id: "csgoruby",
     name: "CSGORuby",
     title: "CSGORuby wager race",
-    logo: "assets/csgoruby-logo.png",
+    logo: "assets/csgoruby-logo.png?v=2",
     endpoint: "/api/csgoruby",
     join: "https://csgoruby.com/ref/VORTEX",
     joinLabel: "Join CSGORuby",
