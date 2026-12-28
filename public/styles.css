@@ -435,7 +435,7 @@ h1 span {
   cursor: pointer;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
 }
-.switch-btn img { height: 32px; width: auto; max-width: 190px; object-fit: contain; }
+.switch-btn img { height: 32px; width: auto; max-width: 220px; object-fit: contain; }
 .switch-btn.active, .switch-btn:hover {
   transform: translateY(-3px);
   border-color: var(--accent);
